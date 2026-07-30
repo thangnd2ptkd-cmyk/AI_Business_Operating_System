@@ -1,0 +1,53 @@
+name: CI — MAY_CHU backend
+
+on:
+  push:
+    paths:
+      - "MAY_CHU/**"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "MAY_CHU/**"
+      - ".github/workflows/ci.yml"
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: MAY_CHU
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: project_audit_app
+          POSTGRES_PASSWORD: project_audit_app_ci_pw
+          POSTGRES_DB: project_audit_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://project_audit_app:project_audit_app_ci_pw@localhost:5432/project_audit_ci
+      SSOT_REPO_PATH: ..
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cai dependencies
+        run: pip install -r requirements.txt
+
+      - name: Ap DDL len Postgres trong (alembic upgrade head)
+        run: alembic upgrade head
+
+      - name: Chay pytest
+        run: pytest -q
